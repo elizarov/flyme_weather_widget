@@ -69,7 +69,8 @@ final class WeatherCardChecks {
                 equal(evening, R.id.weather_second_caption, "день 17");
                 equal(evening, R.id.appwidgetr_time, "21:00");
                 View midnight = render(c, time("2026-11-16T21:00:00Z"), true);
-                equal(midnight, R.id.appwidgetr_data_day, "17");
+                equal(midnight, R.id.appwidget_data_month, "17");
+                equal(midnight, R.id.appwidgetr_data_day, "11");
                 equal(midnight, R.id.weather_second_caption, "день");
                 require(((TextView) daytime.findViewById(R.id.appwidget_data_month)).getTextSize() == 130, "OEM digits preserved");
                 require(((TextView) daytime.findViewById(R.id.appwidget_week)).getTextSize() == 48, "OEM weekday preserved");
@@ -107,10 +108,12 @@ final class WeatherCardChecks {
                 openMeteo.edit().clear().commit();
                 TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
                 View west = render(c, time("2027-01-01T02:30:00Z"), true);
-                equal(west, R.id.appwidget_data_month, "12");
-                equal(west, R.id.appwidgetr_data_day, "31");
+                equal(west, R.id.appwidget_data_month, "31");
+                equal(west, R.id.appwidgetr_data_day, "12");
                 TimeZone.setDefault(TimeZone.getTimeZone("Europe/Moscow"));
-                equal(render(c, time("2028-02-28T21:01:00Z"), true), R.id.appwidgetr_data_day, "29");
+                View leapDay = render(c, time("2028-02-28T21:01:00Z"), true);
+                equal(leapDay, R.id.appwidget_data_month, "29");
+                equal(leapDay, R.id.appwidgetr_data_day, "02");
             });
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kathmandu"));
             require(HourClock.next(time("2026-11-17T06:59:00Z")) == time("2026-11-17T07:15:00Z"), "fractional timezone hour boundary");

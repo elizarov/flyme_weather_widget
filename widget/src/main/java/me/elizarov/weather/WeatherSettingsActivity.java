@@ -443,7 +443,7 @@ public final class WeatherSettingsActivity extends Activity {
         column.addView(version, new LinearLayout.LayoutParams(-1, -2));
         gap(column, 16);
         long updated = WeatherRepository.lastUpdate(this);
-        String stamp = updated == 0 ? "—" : new java.text.SimpleDateFormat("MM/dd HH:mm", java.util.Locale.ROOT)
+        String stamp = updated == 0 ? "—" : new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.ROOT)
                 .format(new java.util.Date(updated));
         TextView update = text("Последнее обновление прогноза " + stamp, 27, muted);
         update.setTag("about_updated");

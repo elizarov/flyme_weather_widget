@@ -1,6 +1,6 @@
 package me.elizarov.weather;
 
-import android.app.UiModeManager;
+import android.content.res.Configuration;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -21,15 +21,13 @@ public final class WidgetRenderer {
     private WidgetRenderer() {
     }
 
+    private static final String WALLPAPER_COLOR = "wallpaper_recommend_color";
+
     public static boolean lightText(Context context) {
-        int desktop = Settings.Secure.getInt(context.getContentResolver(), "alive_desktop_preference", 3);
-        int primary;
-        if (desktop == 3) {
-            primary = Settings.Global.getInt(context.getContentResolver(), "wallpaper_recommend_color", Color.BLACK);
-        } else {
-            UiModeManager modes = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
-            primary = modes != null && modes.getNightMode() == UiModeManager.MODE_NIGHT_YES ? Color.WHITE : Color.BLACK;
-        }
+        boolean night = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        int primary = Settings.Global.getInt(context.getContentResolver(), WALLPAPER_COLOR,
+                night ? Color.WHITE : Color.BLACK);
         return ((Color.red(primary) * 299 + Color.green(primary) * 587 + Color.blue(primary) * 114) / 1000) > 127;
     }
 
@@ -37,8 +35,9 @@ public final class WidgetRenderer {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.weather);
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(now);
-        views.setTextViewText(R.id.appwidget_data_month, String.format(Locale.US, "%02d", calendar.get(Calendar.MONTH) + 1));
-        views.setTextViewText(R.id.appwidgetr_data_day, String.format(Locale.US, "%02d", calendar.get(Calendar.DAY_OF_MONTH)));
+        // The OEM layout names the left slot "month" and the right slot "day".
+        views.setTextViewText(R.id.appwidget_data_month, String.format(Locale.US, "%02d", calendar.get(Calendar.DAY_OF_MONTH)));
+        views.setTextViewText(R.id.appwidgetr_data_day, String.format(Locale.US, "%02d", calendar.get(Calendar.MONTH) + 1));
         views.setTextViewText(R.id.appwidget_week, context.getResources().getStringArray(R.array.weekdays)[calendar.get(Calendar.DAY_OF_WEEK) - 1]);
         views.setTextViewText(R.id.appwidget_lunar_data, " ");
         views.setTextViewText(R.id.appwidgetr_time,
