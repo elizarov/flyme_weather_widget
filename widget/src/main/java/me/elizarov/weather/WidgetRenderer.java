@@ -62,7 +62,7 @@ public final class WidgetRenderer {
         views.setInt(R.id.weather_website, "setColorFilter", color);
         views.setOnClickPendingIntent(R.id.weather_forecasts, viewsRefresh(context));
         PendingIntent settings = PendingIntent.getBroadcast(context, lightText ? 3 : 4,
-                new Intent(context, SettingsLaunchReceiver.class).putExtra("light_text", lightText),
+                new Intent(context, SettingsLaunchReceiver.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.weather_settings, settings);
         views.setOnClickPendingIntent(R.id.appwidget_city, settings);

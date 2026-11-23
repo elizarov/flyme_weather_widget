@@ -32,11 +32,13 @@ public final class LocationPolicy {
         if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
             return null;
         LocationManager manager = context.getSystemService(LocationManager.class);
+        if (manager == null) return null;
         Location best = null;
         for (String provider : manager.getProviders(true)) {
             try {
                 Location location = manager.getLastKnownLocation(provider);
-                if (location != null && System.currentTimeMillis() - location.getTime() < 7200000
+                long age = location == null ? -1 : System.currentTimeMillis() - location.getTime();
+                if (location != null && age >= 0 && age < 7200000
                         && !location.isFromMockProvider() && (best == null || location.getTime() > best.getTime())) {
                     best = location;
                 }

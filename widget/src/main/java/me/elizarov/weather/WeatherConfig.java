@@ -66,11 +66,13 @@ public final class WeatherConfig {
 
     static void select(Context context, String cityPath, String cityName) {
         settings(context).edit().putString("city_path", cityPath).putString("city_name", cityName).commit();
+        SunTimeSync.configurationChanged(context);
         WeatherRepository.configurationChanged(context);
     }
 
     static void automatic(Context context, boolean automatic) {
         settings(context).edit().putBoolean("automatic", automatic).commit();
+        SunTimeSync.configurationChanged(context);
         WeatherRepository.configurationChanged(context);
     }
 

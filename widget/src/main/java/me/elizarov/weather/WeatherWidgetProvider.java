@@ -55,6 +55,7 @@ public final class WeatherWidgetProvider extends AppWidgetProvider {
         stopObservingColor(context);
         ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).cancel(tickIntent(context));
         context.getSystemService(android.app.job.JobScheduler.class).cancel(WeatherRepository.JOB);
+        context.getSystemService(android.app.job.JobScheduler.class).cancel(SunTimeSync.JOB);
     }
 
     private static PendingIntent tickIntent(Context context) {
@@ -68,6 +69,7 @@ public final class WeatherWidgetProvider extends AppWidgetProvider {
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, WeatherWidgetProvider.class));
         if (ids.length == 0) return;
         observeColor(context);
+        SunTimeSync.schedule(context);
         long now = System.currentTimeMillis();
         redraw(context, manager, ids, now);
         // RTC (not RTC_WAKEUP): do not wake a sleeping car solely to update a clock.

@@ -202,7 +202,7 @@ final class WeatherCardChecks {
 
     private static String asset(Instrumentation test, String name) throws Exception {
         try (java.io.InputStream in = test.getContext().getAssets().open(name)) {
-            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            return TestStreams.utf8(in);
         }
     }
 }

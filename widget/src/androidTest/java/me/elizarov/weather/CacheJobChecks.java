@@ -50,7 +50,7 @@ final class CacheJobChecks {
             String hmcKey = WeatherConfig.read(c).key;
             String xml;
             try (java.io.InputStream in = test.getContext().getAssets().open("spb.xml")) {
-                xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                xml = TestStreams.utf8(in);
             }
             hmc.edit().clear().putString("forecast", xml).putString("target", "27612").putString("config_key", "old-configuration")
                     .putLong("fetched_at", now).putLong("attempted_at", now - 1).putString("attempted_target", "27612").commit();

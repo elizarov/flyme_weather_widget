@@ -10,12 +10,13 @@ val releaseSigning = Properties().apply {
 android {
     namespace = "me.elizarov.weather"
     compileSdk = 36
+    useLibrary("android.car", false)
     defaultConfig {
         applicationId = "me.elizarov.weather"
         minSdk = 30
         targetSdk = 30
-        versionCode = 7
-        versionName = "0.2.5"
+        versionCode = 9
+        versionName = "0.3.0"
         testInstrumentationRunner = "me.elizarov.weather.WidgetSmoke"
     }
     sourceSets.getByName("main").res.srcDir("../local-assets/generated/widget-res")

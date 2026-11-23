@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.car.permission.CAR_VENDOR_EXTENSION" />
     <queries>
         <package android:name="com.flyme.auto.launcher" />
     </queries>
@@ -24,13 +25,16 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_provider" />
         </receiver>
         <activity android:name=".WeatherSettingsActivity" android:exported="false"
+            android:configChanges="uiMode"
             android:theme="@style/WeatherSettingsDialog" android:launchMode="singleTask"
             android:taskAffinity="me.elizarov.weather.settings" android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
         <activity android:name=".WeatherBrowserActivity" android:exported="false"
+            android:configChanges="uiMode"
             android:theme="@style/WeatherSettingsDialog" android:launchMode="singleTask"
             android:taskAffinity="me.elizarov.weather.browser" android:excludeFromRecents="true" />
         <receiver android:name=".SettingsLaunchReceiver" android:exported="false" />
         <service android:name=".WeatherUpdateService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <service android:name=".SunTimeUpdateService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
     </application>
 </manifest>

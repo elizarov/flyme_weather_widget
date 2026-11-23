@@ -4,13 +4,17 @@ import android.app.Activity;
 import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebSettings;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -22,6 +26,10 @@ public final class WeatherBrowserActivity extends Activity {
     static final int WIDTH = 1440;
     static final int HEIGHT = 900;
     private WebView browser;
+    private LinearLayout root, toolbar;
+    private android.widget.ProgressBar progress;
+    private WindowTheme.Palette palette;
+    private WindowTheme.Observer themeObserver;
 
     static void open(Context context, String url) {
         Intent intent = new Intent(context, WeatherBrowserActivity.class).putExtra("url", url)
@@ -38,8 +46,10 @@ public final class WeatherBrowserActivity extends Activity {
 
     @Override
     public void onCreate(Bundle state) {
+        palette = WindowTheme.current(this);
+        setTheme(palette.style());
         super.onCreate(state);
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         Button back = new Button(this);
         back.setText("← Назад");
@@ -49,22 +59,23 @@ public final class WeatherBrowserActivity extends Activity {
             if (browser != null && browser.canGoBack()) browser.goBack();
             else finish();
         });
-        LinearLayout toolbar = new LinearLayout(this);
+        toolbar = new LinearLayout(this);
         int toolbarHeight = Math.round(64 * getResources().getDisplayMetrics().density);
         toolbar.addView(back, new LinearLayout.LayoutParams(-2, -1));
         toolbar.addView(new android.widget.Space(this), new LinearLayout.LayoutParams(0, 1, 1));
         ImageButton close = new ImageButton(this);
         close.setTag("browser_close");
+        close.setTag(R.id.theme_action, false);
         close.setContentDescription("Закрыть браузер");
         close.setImageResource(R.drawable.ic_close);
         close.setOnClickListener(v -> finishAndRemoveTask());
         toolbar.addView(close, new LinearLayout.LayoutParams(toolbarHeight, -1));
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
-        android.widget.ProgressBar progress = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(false);
         root.addView(progress, new LinearLayout.LayoutParams(-1, 4));
         browser = new WebView(this);
-        browser.setBackgroundColor(android.graphics.Color.WHITE);
+        browser.setBackgroundColor(palette.webBackground);
         browser.setTag("browser");
         browser.getSettings().setJavaScriptEnabled(true);
         browser.getSettings().setDomStorageEnabled(true);
@@ -107,6 +118,7 @@ public final class WeatherBrowserActivity extends Activity {
                     retry.setOnClickListener(v -> recreate());
                     message.addView(retry);
                     root.addView(message, new LinearLayout.LayoutParams(-1, 0, 1));
+                    WindowTheme.apply(message, palette);
                 }
                 return true;
             }
@@ -130,13 +142,66 @@ public final class WeatherBrowserActivity extends Activity {
             bounds.y = Math.min(180, Math.max(0, display.height() - bounds.height - 40));
         }
         getWindow().setAttributes(bounds);
+        applyPalette();
+        themeObserver = new WindowTheme.Observer(this, this::refreshTheme);
         loadPage(getIntent());
+    }
+
+    private void refreshTheme() {
+        WindowTheme.Palette current = WindowTheme.current(this);
+        if (palette.dark == current.dark) return;
+        palette = current;
+        setTheme(palette.style());
+        applyPalette();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyPalette() {
+        root.setBackground(WindowTheme.shape(this, palette.panel, 12));
+        toolbar.setBackgroundColor(palette.surface);
+        WindowTheme.apply(root, palette);
+        progress.setProgressTintList(ColorStateList.valueOf(WindowTheme.ACCENT));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(palette.selected));
+        if (browser == null) return;
+        browser.setBackgroundColor(palette.webBackground);
+        WebSettings settings = browser.getSettings();
+        try {
+            if (Build.VERSION.SDK_INT >= 33 && getApplicationInfo().targetSdkVersion >= 33) {
+                settings.setAlgorithmicDarkeningAllowed(palette.dark);
+            } else {
+                // The current targetSdk is 30. Force Dark remains the supported API for this target,
+                // including on newer Android versions. Changing it repaints the existing page.
+                settings.setForceDark(palette.dark ? WebSettings.FORCE_DARK_ON : WebSettings.FORCE_DARK_OFF);
+            }
+        } catch (UnsupportedOperationException unsupported) {
+            // An OEM WebView may omit darkening; keep native chrome usable without replacing the page.
+            android.util.Log.w("WeatherWidget", "WebView darkening unavailable");
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        refreshTheme();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        themeObserver.start();
+    }
+
+    @Override
+    protected void onStop() {
+        themeObserver.stop();
+        super.onStop();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        refreshTheme();
         if (browser == null) recreate();
         else loadPage(intent);
     }
@@ -149,6 +214,7 @@ public final class WeatherBrowserActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        themeObserver.stop();
         if (browser != null) browser.destroy();
         super.onDestroy();
     }

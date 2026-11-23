@@ -44,6 +44,11 @@ final class SettingsChecks {
                 require(choice.isSelected() == (WeatherConfig.read(context).source == candidate), "saved source selected");
             }
             require(root.findViewWithTag("version") == null, "version removed from header");
+            TextView locationHint = root.findViewWithTag("location_hint");
+            require(locationHint.getText().toString().contains("Прогноз и восход/закат"),
+                    "location switch explicitly controls both forecast and solar times");
+            require(locationHint.getText().toString().contains(WeatherConfig.read(context).automatic
+                    ? "резервному городу" : "выбранному городу"), "location hint explains the selected mode and GPS fallback");
             TextView title = root.findViewWithTag("settings_title");
             View close = root.findViewWithTag("settings_close");
             require("Закрыть".contentEquals(close.getContentDescription()), "close button");
@@ -64,6 +69,7 @@ final class SettingsChecks {
         require(popup != null, "About popup accessibility root");
         require(!popup.findAccessibilityNodeInfosByText("Версия " + BuildConfig.VERSION_NAME).isEmpty(), "version in About popup");
         require(!popup.findAccessibilityNodeInfosByText("Последнее обновление прогноза").isEmpty(), "last refresh in About popup");
+        require(!popup.findAccessibilityNodeInfosByText(SunTimeSync.summary(context)).isEmpty(), "solar times/status in About popup");
         require(!popup.findAccessibilityNodeInfosByText("Открытый исходный код").isEmpty(), "source code caption");
         require(!popup.findAccessibilityNodeInfosByText("https://github.com/elizarov/flyme_weather_widget").isEmpty(), "GitHub link");
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(context.getExternalFilesDir(null), "about.png"))) {
@@ -89,7 +95,7 @@ final class SettingsChecks {
                 "repository link launches an external browser task");
         test.removeMonitor(monitor);
         test.runOnMainSync(activity::finish);
-        return "PASS: centered source row/gap, header Info, About version/update/source-code, clickable GitHub browser link";
+        return "PASS: centered source row/gap, header Info, About version/update/solar-times/source-code, clickable GitHub browser link";
     }
 
     private static void require(boolean yes, String reason) {

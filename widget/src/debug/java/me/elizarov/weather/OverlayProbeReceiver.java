@@ -44,6 +44,7 @@ public final class OverlayProbeReceiver extends BroadcastReceiver {
                 status.put("fetched_at", provider.lastUpdate(p, config));
                 status.put("first", cardStatus(cards.first));
                 status.put("second", cardStatus(cards.second));
+                status.put("sun_time", new JSONObject(SunTimeSync.status(context).getAll()));
                 setResultCode(0);
                 setResultData(status.toString());
                 return;

@@ -1,0 +1,4 @@
+<resources>
+    <item name="theme_secondary" type="id" />
+    <item name="theme_action" type="id" />
+</resources>

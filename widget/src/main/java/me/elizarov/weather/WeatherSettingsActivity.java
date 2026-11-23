@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -52,7 +53,12 @@ public final class WeatherSettingsActivity extends Activity {
     private static final int ACCENT = 0xff45aea1;
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private int ink, muted, panelColor, surface, activeSurface;
-    private TextView selected, permission, searchMessage;
+    private WindowTheme.Palette palette;
+    private WindowTheme.Observer themeObserver;
+    private FrameLayout settingsRoot;
+    private android.app.Dialog aboutDialog;
+    private LinearLayout aboutContent;
+    private TextView selected, permission, searchMessage, locationHint;
     private String versionName;
     private EditText query;
     private ListView results;
@@ -77,14 +83,12 @@ public final class WeatherSettingsActivity extends Activity {
 
     @Override
     public void onCreate(Bundle state) {
+        palette = WindowTheme.current(this);
+        setTheme(palette.style());
         super.onCreate(state);
-        boolean dark = getIntent().getBooleanExtra("light_text", WidgetRenderer.lightText(this));
-        ink = dark ? 0xf2ffffff : 0xf2000000;
-        muted = dark ? 0xb3ffffff : 0xb3000000;
-        panelColor = dark ? 0xff2f343c : 0xffcdd7e2;
-        surface = dark ? 0xff20252c : 0xffe3e9f0;
-        activeSurface = dark ? 0xff5b6370 : Color.WHITE;
+        usePalette(palette);
         FrameLayout root = new FrameLayout(this);
+        settingsRoot = root;
         root.setBackground(shape(panelColor, 12));
         root.setFocusableInTouchMode(true);
         root.setClipToOutline(true);
@@ -100,6 +104,7 @@ public final class WeatherSettingsActivity extends Activity {
         close.setScaleType(ImageView.ScaleType.FIT_CENTER);
         close.setImageResource(R.drawable.ic_close);
         close.setColorFilter(ink);
+        close.setTag(R.id.theme_action, false);
         close.setBackground(actionBackground(false));
         close.setContentDescription("Закрыть");
         close.setOnClickListener(v -> finish());
@@ -164,6 +169,7 @@ public final class WeatherSettingsActivity extends Activity {
         for (int hours : new int[]{1, 3, 6, 12}) {
             Button choice = keyButton(hours + (hours == 1 ? " час" : hours == 3 ? " часа" : " часов"));
             choice.setTag(hours);
+            choice.setTag(R.id.theme_action, true);
             choice.setPadding(0, 0, 0, 0);
             choice.setBackground(actionBackground(true));
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, -1, 1);
@@ -252,6 +258,10 @@ public final class WeatherSettingsActivity extends Activity {
             if (checked && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 1);
         });
+        locationHint = text("", 25, muted);
+        locationHint.setTag("location_hint");
+        content.addView(locationHint);
+        gap(content, 8);
         permission = text("", 28, muted);
         permission.setOnClickListener(v -> openLocationPermissions());
         content.addView(permission);
@@ -338,6 +348,65 @@ public final class WeatherSettingsActivity extends Activity {
         WeatherRepository.ensureLocationCatalog(this);
         updateControls();
         search();
+        WindowTheme.apply(root, palette);
+        themeObserver = new WindowTheme.Observer(this, this::refreshTheme);
+    }
+
+    private void usePalette(WindowTheme.Palette colors) {
+        ink = colors.ink;
+        muted = colors.muted;
+        panelColor = colors.panel;
+        surface = colors.surface;
+        activeSurface = colors.selected;
+    }
+
+    private void refreshTheme() {
+        WindowTheme.Palette current = WindowTheme.current(this);
+        if (palette.dark == current.dark) return;
+        palette = current;
+        setTheme(palette.style());
+        usePalette(palette);
+        settingsRoot.setBackground(shape(panelColor, 12));
+        WindowTheme.apply(settingsRoot, palette);
+        sourceButtons.forEach((source, button) -> setSourceLabel(button, source));
+        results.setDivider(new android.graphics.drawable.ColorDrawable((ink & 0x00ffffff) | 0x19000000));
+        if (aboutDialog != null) {
+            aboutDialog.getContext().getTheme().applyStyle(palette.style(), true);
+            aboutContent.setBackground(shape(panelColor, 12));
+            WindowTheme.apply(aboutContent, palette);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        refreshTheme();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        refreshTheme();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        themeObserver.start();
+    }
+
+    @Override
+    protected void onStop() {
+        themeObserver.stop();
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        themeObserver.stop();
+        if (aboutDialog != null) aboutDialog.dismiss();
+        super.onDestroy();
     }
 
     private GradientDrawable shape(int color, int radius) {
@@ -379,6 +448,7 @@ public final class WeatherSettingsActivity extends Activity {
     private Button sourceButton(WeatherSource source) {
         Button button = new Button(this);
         button.setTag("source_" + source.provider.id);
+        button.setTag(R.id.theme_action, true);
         button.setAllCaps(false);
         button.setSingleLine(false);
         button.setLetterSpacing(0);
@@ -389,13 +459,7 @@ public final class WeatherSettingsActivity extends Activity {
         button.setPadding(dp(8), 0, dp(8), 0);
         button.setStateListAnimator(null);
         button.setBackground(actionBackground(true));
-        String title = source.provider.title;
-        SpannableString label = new SpannableString(title + "\n" + source.periodCaption);
-        int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-        label.setSpan(new TypefaceSpan(MEDIUM), 0, title.length(), flags);
-        label.setSpan(new RelativeSizeSpan(26f / 30f), title.length() + 1, label.length(), flags);
-        label.setSpan(new ForegroundColorSpan(muted), title.length() + 1, label.length(), flags);
-        button.setText(label);
+        setSourceLabel(button, source);
         button.setOnClickListener(v -> {
             if (button.isSelected()) return;
             WeatherConfig.source(this, source);
@@ -403,6 +467,16 @@ public final class WeatherSettingsActivity extends Activity {
             updateControls();
         });
         return button;
+    }
+
+    private void setSourceLabel(Button button, WeatherSource source) {
+        String title = source.provider.title;
+        SpannableString label = new SpannableString(title + "\n" + source.periodCaption);
+        int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+        label.setSpan(new TypefaceSpan(MEDIUM), 0, title.length(), flags);
+        label.setSpan(new RelativeSizeSpan(26f / 30f), title.length() + 1, label.length(), flags);
+        label.setSpan(new ForegroundColorSpan(muted), title.length() + 1, label.length(), flags);
+        button.setText(label);
     }
 
     private void refreshForecastDisplay() {
@@ -429,9 +503,13 @@ public final class WeatherSettingsActivity extends Activity {
     }
 
     private void showAbout() {
-        android.app.Dialog dialog = new android.app.Dialog(this);
+        if (aboutDialog != null) return;
+        refreshTheme();
+        android.app.Dialog dialog = new android.app.Dialog(this, palette.style());
+        aboutDialog = dialog;
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout column = new LinearLayout(this);
+        aboutContent = column;
         column.setTag("about_popup");
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER);
@@ -449,6 +527,11 @@ public final class WeatherSettingsActivity extends Activity {
         update.setTag("about_updated");
         update.setGravity(Gravity.CENTER);
         column.addView(update, new LinearLayout.LayoutParams(-1, -2));
+        gap(column, 12);
+        TextView solar = text(SunTimeSync.summary(this), 25, muted);
+        solar.setTag("about_sun_time");
+        solar.setGravity(Gravity.CENTER);
+        column.addView(solar, new LinearLayout.LayoutParams(-1, -2));
         gap(column, 30);
         TextView open = text("Открытый исходный код", 30, ink);
         open.setGravity(Gravity.CENTER);
@@ -488,7 +571,11 @@ public final class WeatherSettingsActivity extends Activity {
         // Shade only this passenger settings window, never the driver's display.
         View settingsPanel = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
         settingsPanel.setForeground(new android.graphics.drawable.ColorDrawable(0x66000000));
-        dialog.setOnDismissListener(ignored -> settingsPanel.setForeground(null));
+        dialog.setOnDismissListener(ignored -> {
+            settingsPanel.setForeground(null);
+            aboutDialog = null;
+            aboutContent = null;
+        });
         android.view.Window window = dialog.getWindow();
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -605,6 +692,9 @@ public final class WeatherSettingsActivity extends Activity {
             choice.setSelected((int) choice.getTag() == config.forecastHours);
         }
         automatic.setChecked(config.automatic);
+        locationHint.setText(config.automatic
+                ? "Прогноз и восход/закат — по геопозиции.\nЕсли GPS недоступен — по резервному городу."
+                : "Прогноз и восход/закат — по выбранному городу.");
         updating = false;
         boolean usesKey = config.source.provider.requiresApiKey();
         keyControls.setVisibility(usesKey && !searchingWithKeyboard ? View.VISIBLE : View.GONE);
@@ -638,6 +728,7 @@ public final class WeatherSettingsActivity extends Activity {
 
     private TextView text(String value, int size, int color) {
         TextView view = new TextView(this);
+        view.setTag(R.id.theme_secondary, color == muted);
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);

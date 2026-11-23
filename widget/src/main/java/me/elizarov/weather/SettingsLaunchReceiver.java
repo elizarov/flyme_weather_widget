@@ -25,7 +25,6 @@ public final class SettingsLaunchReceiver extends BroadcastReceiver {
         String url = click.getStringExtra("url");
         Intent settings = new Intent(context, url == null ? WeatherSettingsActivity.class : WeatherBrowserActivity.class)
                 .putExtra("url", url)
-                .putExtra("light_text", click.getBooleanExtra("light_text", WidgetRenderer.lightText(context)))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (car) {
             options.setLaunchDisplayId(1002);

@@ -21,7 +21,19 @@ public final class WidgetSmoke extends Instrumentation {
         Bundle result = new Bundle();
         try {
             String message;
-            if (arguments.containsKey("api"))
+            if ("true".equals(arguments.getString("passenger_windows"))) {
+                message = LiveThemeChecks.placement(this);
+            } else if ("true".equals(arguments.getString("live_theme"))) {
+                message = LiveThemeChecks.run(this);
+            } else if ("true".equals(arguments.getString("solar_location"))) {
+                message = SunTimeLocationChecks.run(this);
+            } else if ("true".equals(arguments.getString("solar_car"))) {
+                SolarTimesChecks.run();
+                message = CarSunTimeChecks.run(this);
+            } else if ("true".equals(arguments.getString("solar"))) {
+                SolarTimesChecks.run();
+                message = "PASS: offline NOAA sunrise/sunset references, Moscow/St Petersburg/Vladivostok, local date/timezone, leap/year boundaries, polar conditions and SUN_TIME packing; zero HTTP";
+            } else if (arguments.containsKey("api"))
                 message = "live".equals(arguments.getString("api")) ? WeatherApiChecks.live(this) : WeatherApiChecks.local(this);
             else if ("true".equals(arguments.getString("browser")))
                 message = BrowserChecks.run(this);
