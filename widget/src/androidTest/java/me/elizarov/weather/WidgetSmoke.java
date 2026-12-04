@@ -21,7 +21,11 @@ public final class WidgetSmoke extends Instrumentation {
         Bundle result = new Bundle();
         try {
             String message;
-            if ("true".equals(arguments.getString("passenger_windows"))) {
+            if ("true".equals(arguments.getString("sharing_live"))) {
+                message = WeatherSharingChecks.live(this);
+            } else if ("true".equals(arguments.getString("sharing"))) {
+                message = WeatherSharingChecks.run(this);
+            } else if ("true".equals(arguments.getString("passenger_windows"))) {
                 message = LiveThemeChecks.placement(this);
             } else if ("true".equals(arguments.getString("live_theme"))) {
                 message = LiveThemeChecks.run(this);

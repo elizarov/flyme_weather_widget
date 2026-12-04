@@ -62,6 +62,9 @@ public abstract class HourlyForecastProvider extends ForecastProvider<HourlyFore
 
     protected abstract String fetch(WeatherConfig config, LocationPolicy.Coordinates point) throws Exception;
     protected abstract Reading readingAt(String json, long time) throws Exception;
+    protected Reading forecastHourAt(String json, long time) throws Exception {
+        return readingAt(json, time);
+    }
     protected abstract String pointUrl(LocationPolicy.Coordinates point);
 
     @Override
@@ -81,11 +84,18 @@ public abstract class HourlyForecastProvider extends ForecastProvider<HourlyFore
         public final int temperature;
         public final WeatherCondition condition;
         public final String icon;
+        public final long validFrom, validUntil;
 
         public Reading(int temperature, WeatherCondition condition, String icon) {
+            this(temperature, condition, icon, 0);
+        }
+
+        public Reading(int temperature, WeatherCondition condition, String icon, long validFrom) {
             this.temperature = temperature;
             this.condition = condition;
             this.icon = icon;
+            this.validFrom = validFrom;
+            this.validUntil = validFrom + HourClock.HOUR;
         }
     }
 
@@ -94,10 +104,34 @@ public abstract class HourlyForecastProvider extends ForecastProvider<HourlyFore
         try {
             Reading forecast = json.isEmpty() ? null : readingAt(json, time);
             if (forecast != null)
-                return new WeatherCards.Card(forecast.temperature, caption, forecast.icon, forecast.condition.description);
+                return new WeatherCards.Card(forecast.temperature, caption, forecast.icon, forecast.condition.description,
+                        forecast.condition, forecast.validFrom, forecast.validUntil);
         } catch (Exception ignored) {
         }
         return new WeatherCards.Card(null, caption, "", "Прогноз недоступен");
+    }
+
+    @Override
+    protected DailyRange dailyRange(Context context, WeatherConfig config, long now) {
+        String json = cachedForecast(cache(context), config);
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate date = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        long start = date.atStartOfDay(zone).toInstant().toEpochMilli();
+        long end = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        try {
+            for (long cursor = start; cursor < end; ) {
+                Reading reading = forecastHourAt(json, cursor);
+                if (reading == null || reading.validFrom > cursor || reading.validUntil <= cursor)
+                    return DailyRange.UNKNOWN;
+                low = Math.min(low, reading.temperature);
+                high = Math.max(high, reading.temperature);
+                cursor = Math.min(end, reading.validUntil);
+            }
+            return new DailyRange(low, high);
+        } catch (Exception unavailable) {
+            return DailyRange.UNKNOWN;
+        }
     }
 
     static String hourCaption(long time, long now) {

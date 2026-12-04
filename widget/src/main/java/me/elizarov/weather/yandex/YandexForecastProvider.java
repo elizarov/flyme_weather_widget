@@ -25,6 +25,11 @@ public final class YandexForecastProvider extends HourlyForecastProvider {
     }
 
     @Override
+    protected Reading forecastHourAt(String json, long time) throws Exception {
+        return YandexForecast.hourAt(json, time);
+    }
+
+    @Override
     protected String errorReason(Exception error) {
         return error instanceof YandexClient.YandexFailure ? ((YandexClient.YandexFailure) error).reason : "network";
     }

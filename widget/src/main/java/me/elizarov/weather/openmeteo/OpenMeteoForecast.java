@@ -20,7 +20,7 @@ final class OpenMeteoForecast {
             if (!Double.isFinite(temperature) || temperature < -100 || temperature > 70) return null;
             WeatherCondition condition = WeatherCondition.fromWmo(hourly.getJSONArray("weather_code").optInt(i, -1));
             boolean night = hourly.getJSONArray("is_day").getInt(i) == 0;
-            return new Reading((int) Math.round(temperature), condition, condition.icon(night));
+            return new Reading((int) Math.round(temperature), condition, condition.icon(night), times.getLong(i) * 1000);
         }
         return null;
     }

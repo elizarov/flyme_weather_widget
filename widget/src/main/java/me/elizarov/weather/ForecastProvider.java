@@ -65,6 +65,24 @@ public abstract class ForecastProvider<T extends ForecastProvider.Target> {
         cache(context).edit().remove("forecast").remove("config_key").apply();
     }
 
+    protected DailyRange dailyRange(Context context, WeatherConfig config, long now) {
+        return DailyRange.UNKNOWN;
+    }
+
+    final LocationPolicy.Coordinates sharingPoint(Context context, SharedPreferences cache) {
+        String target = cache.getString("target", "");
+        if (target.matches("[0-9]{5}")) return StationCoordinates.cached(context, target);
+        try {
+            String[] values = target.split(",", -1);
+            if (values.length != 2) return null;
+            double lat = Double.parseDouble(values[0]), lon = Double.parseDouble(values[1]);
+            if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+            return new LocationPolicy.Coordinates(lat, lon);
+        } catch (NumberFormatException unavailable) {
+            return null;
+        }
+    }
+
     final void update(Context context, WeatherConfig config, Location location, long now,
                       BooleanSupplier isCurrent) {
         if (!canFetch(config) || !isCurrent.getAsBoolean()) return;
@@ -73,6 +91,18 @@ public abstract class ForecastProvider<T extends ForecastProvider.Target> {
         try {
             T target = resolveTarget(context, config, location, cache);
             if (!isCurrent.getAsBoolean()) return;
+            if (WeatherSharing.permitted(context) && target.id.matches("[0-9]{5}")) {
+                cache.edit().putLong("sharing_point_checked_hour", HourClock.start(System.currentTimeMillis())).commit();
+                try {
+                    // This is the forecast's actual station, which can differ from fallback city or GPS.
+                    StationCoordinates.get(context, target.id);
+                } catch (InterruptedException cancelled) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (Exception unavailable) {
+                    Log.w("WeatherWidget", "Shared-weather station coordinates unavailable");
+                }
+            }
             boolean fresh = RefreshPolicy.hasFreshForecast(cache, target.id, now);
             if (!fresh && !RefreshPolicy.recordAttempt(cache, target.id, System.currentTimeMillis()))
                 return;

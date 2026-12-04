@@ -1,6 +1,7 @@
 package me.elizarov.weather.hmc.forecast;
 
 import me.elizarov.weather.ForecastProvider;
+import me.elizarov.weather.DailyRange;
 import me.elizarov.weather.hmc.HmcClient;
 import me.elizarov.weather.hmc.catalog.HmcLocationCatalog;
 import me.elizarov.weather.LocationPolicy;
@@ -106,8 +107,20 @@ public final class HmcForecastProvider extends ForecastProvider<ForecastProvider
     private WeatherCards.Card card(SharedPreferences cache, HmcForecastWindow.HmcPeriod period, HmcForecast forecast) {
         if (forecast == null) return new WeatherCards.Card(null, period.caption, "", "");
         String condition = HmcConditions.get(cache, period.date, period.night);
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.Instant start = (period.night ? period.date.minusDays(1).atTime(20, 0)
+                : period.date.atTime(8, 0)).atZone(zone).toInstant();
+        java.time.Instant end = period.date.atTime(period.night ? 8 : 20, 0).atZone(zone).toInstant();
+        WeatherCondition normalized = WeatherCondition.fromHmc(condition);
         return new WeatherCards.Card(period.night ? forecast.night : forecast.day, period.caption,
-                WeatherCondition.fromHmc(condition).icon(period.night), condition);
+                normalized.icon(period.night), condition, normalized, start.toEpochMilli(), end.toEpochMilli());
+    }
+
+    @Override
+    protected DailyRange dailyRange(Context context, WeatherConfig config, long now) {
+        java.time.LocalDate date = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        HmcForecast daily = HmcForecast.forDate(parseCached(cachedForecast(cache(context), config)), date);
+        return daily == null ? DailyRange.UNKNOWN : new DailyRange(Math.min(daily.night, daily.day), Math.max(daily.night, daily.day));
     }
 
     @Override

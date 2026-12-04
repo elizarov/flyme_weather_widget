@@ -13,11 +13,14 @@ final class SolarTimes {
 
     final State state;
     final int sunriseMinute, sunsetMinute;
+    final Instant sunrise, sunset;
 
-    private SolarTimes(State state, int sunrise, int sunset) {
+    private SolarTimes(State state, int sunriseMinute, int sunsetMinute, Instant sunrise, Instant sunset) {
         this.state = state;
-        sunriseMinute = sunrise;
-        sunsetMinute = sunset;
+        this.sunriseMinute = sunriseMinute;
+        this.sunsetMinute = sunsetMinute;
+        this.sunrise = sunrise;
+        this.sunset = sunset;
     }
 
     int packed() {
@@ -32,6 +35,7 @@ final class SolarTimes {
             throw new IllegalArgumentException("Invalid coordinates");
         LocalDate utcDay = date.atTime(12, 0).atZone(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDate();
         int rise = -1, set = -1;
+        Instant riseInstant = null, setInstant = null;
         // UTC and local calendar dates can differ, especially in the Russian Far East.
         for (int offset = -1; offset <= 1; offset++) {
             LocalDate day = utcDay.plusDays(offset);
@@ -40,6 +44,10 @@ final class SolarTimes {
                 if (!Double.isFinite(minutes)) continue;
                 Instant instant = day.atStartOfDay(ZoneOffset.UTC).toInstant()
                         .plusSeconds(Math.round(minutes * 60));
+                if (date.equals(instant.atZone(zone).toLocalDate())) {
+                    if (sunrise) riseInstant = instant;
+                    else setInstant = instant;
+                }
                 // SUN_TIME has minute precision. Round once, before selecting the local date.
                 var local = Instant.ofEpochSecond(Math.floorDiv(instant.getEpochSecond() + 30, 60) * 60).atZone(zone);
                 if (!date.equals(local.toLocalDate())) continue;
@@ -48,12 +56,12 @@ final class SolarTimes {
                 else set = minute;
             }
         }
-        if (rise >= 0 && set > rise) return new SolarTimes(State.NORMAL, rise, set);
-        if (rise >= 0 || set >= 0) return new SolarTimes(State.UNREPRESENTABLE, rise, set);
+        if (rise >= 0 && set > rise) return new SolarTimes(State.NORMAL, rise, set, riseInstant, setInstant);
+        if (rise >= 0 || set >= 0) return new SolarTimes(State.UNREPRESENTABLE, rise, set, riseInstant, setInstant);
         double t = (utcDay.toEpochDay() + 2440588.0 - 2451545) / 36525;
         double cosine = hourAngleCos(latitude, declination(t));
         return new SolarTimes(cosine < -1 ? State.POLAR_DAY
-                : cosine > 1 ? State.POLAR_NIGHT : State.UNREPRESENTABLE, -1, -1);
+                : cosine > 1 ? State.POLAR_NIGHT : State.UNREPRESENTABLE, -1, -1, riseInstant, setInstant);
     }
 
     private static double event(double jd, double latitude, double longitude, boolean sunrise) {

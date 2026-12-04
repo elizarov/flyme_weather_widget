@@ -40,7 +40,7 @@ public final class WeatherUpdateService extends JobService {
                     WeatherRepository.checked(config.source.provider.cache(this), config, now, location);
                 running.remove(request, run);
                 jobFinished(params, false);
-                // Only an enabled AppWidget keeps periodic weather work scheduled.
+                // AppWidget refresh and the independent sharing job keep periodic weather work scheduled.
                 WeatherWidgetProvider.refresh(this);
                 WeatherRepository.notifyChanged(this);
             }

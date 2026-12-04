@@ -54,7 +54,9 @@ public final class WeatherWidgetProvider extends AppWidgetProvider {
     public void onDisabled(Context context) {
         stopObservingColor(context);
         ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).cancel(tickIntent(context));
-        context.getSystemService(android.app.job.JobScheduler.class).cancel(WeatherRepository.JOB);
+        if (!WeatherSharing.permitted(context))
+            context.getSystemService(android.app.job.JobScheduler.class).cancel(WeatherRepository.JOB);
+        WeatherSharing.schedule(context);
         context.getSystemService(android.app.job.JobScheduler.class).cancel(SunTimeSync.JOB);
     }
 
@@ -65,6 +67,7 @@ public final class WeatherWidgetProvider extends AppWidgetProvider {
     }
 
     static void refresh(Context context) {
+        WeatherSharing.schedule(context);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, WeatherWidgetProvider.class));
         if (ids.length == 0) return;

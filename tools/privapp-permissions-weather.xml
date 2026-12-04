@@ -2,5 +2,6 @@
 <permissions>
     <privapp-permissions package="me.elizarov.weather">
         <permission name="android.car.permission.CAR_VENDOR_EXTENSION" />
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
     </privapp-permissions>
 </permissions>

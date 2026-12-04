@@ -31,6 +31,7 @@ public final class WeatherRepository {
 
     static void configurationChanged(Context context) {
         context.getSystemService(JobScheduler.class).cancel(JOB);
+        WeatherSharing.configurationChanged(context);
         WeatherConfig config = WeatherConfig.read(context);
         config.source.provider.cache(context).edit().remove("error").apply();
         schedule(context);
@@ -51,7 +52,9 @@ public final class WeatherRepository {
         SharedPreferences cache = provider.cache(context);
         boolean fresh = HourClock.same(provider.lastUpdate(cache, config), now);
         boolean checked = checkedThisHour(cache, config, now);
-        boolean due = (!fresh && !checked) || locationChanged(cache, config, now, context);
+        boolean due = (!fresh && !checked) || locationChanged(cache, config, now, context)
+                || (WeatherSharing.needsPoint(context, config)
+                    && cache.getLong("sharing_point_checked_hour", -1) != HourClock.start(now));
         long delay = due ? 0 : HourClock.next(now) - now;
         JobInfo pending = jobs.getPendingJob(JOB);
         if (pending != null) {
