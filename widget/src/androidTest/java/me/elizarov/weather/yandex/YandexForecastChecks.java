@@ -21,8 +21,28 @@ public final class YandexForecastChecks {
         require(YandexForecast.at(json, now + 1000).temperature == 1, "hour boundary selects the next forecast without HTTP");
         require(YandexForecast.at(json, now + 1000).condition == WeatherCondition.LIGHT_SNOW,
                 "Yandex parser normalizes the condition code");
-        require(WeatherCondition.fromYandex("THUNDERSTORM_WITH_HAIL") == WeatherCondition.THUNDERSTORM,
-                "Yandex thunderstorm alias");
+        require(WeatherCondition.fromYandex("THUNDERSTORM_WITH_HAIL") == WeatherCondition.THUNDERSTORM_HAIL,
+                "Yandex thunderstorm with hail");
+        require(YandexClient.query(LocationPolicy.rounded(55.8, 37.6)).split("phenomCondition", -1).length == 3,
+                "both now and forecast request weather phenomena");
+        org.json.JSONObject fog = new org.json.JSONObject(json);
+        org.json.JSONObject weather = fog.getJSONObject("data").getJSONObject("weatherByPoint");
+        org.json.JSONArray hours = weather.getJSONObject("forecast").getJSONArray("days")
+                .getJSONObject(0).getJSONArray("hours");
+        hours.getJSONObject(0).put("phenomCondition", "FOG").put("icon", "skc_n");
+        Reading nightFog = YandexForecast.at(fog.toString(), now);
+        require(nightFog.condition == WeatherCondition.FOG && nightFog.icon.equals("fg_n"), "forecast fog and night icon");
+        hours.getJSONObject(0).put("icon", "ovc").put("daytime", "NIGHT");
+        require(YandexForecast.at(fog.toString(), now).icon.equals("fg_n"), "daytime determines night with an unmarked base icon");
+        hours.getJSONObject(0).put("daytime", "DAY");
+        require(YandexForecast.at(fog.toString(), now).icon.equals("fg_d"), "daytime determines day");
+        hours.getJSONObject(0).put("phenomCondition", org.json.JSONObject.NULL);
+        require(YandexForecast.at(fog.toString(), now).condition == WeatherCondition.OVERCAST, "null phenomenon keeps base");
+        hours.getJSONObject(0).put("phenomCondition", "TORNADO");
+        require(YandexForecast.at(fog.toString(), now).condition == WeatherCondition.OVERCAST, "unrepresented phenomenon keeps base");
+        hours.remove(0);
+        weather.getJSONObject("now").put("phenomCondition", "FOG");
+        require(YandexForecast.at(fog.toString(), now).condition == WeatherCondition.FOG, "same-hour now fog fallback");
         require(WeatherCondition.fromYandex("NEW_CONDITION") == WeatherCondition.UNKNOWN,
                 "unknown Yandex condition has a safe fallback");
         require(YandexForecast.at(json, now + 7200000) == null, "expired data is not shown as current");

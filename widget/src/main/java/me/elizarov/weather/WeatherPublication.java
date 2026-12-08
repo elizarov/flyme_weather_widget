@@ -80,10 +80,18 @@ final class WeatherPublication {
             case CLOUDY -> "多云";
             case OVERCAST -> "阴";
             case FOG -> "雾";
+            case FREEZING_FOG -> "冻雾";
+            case HAZE -> "霾";
+            case DUST -> "浮尘";
+            case DUSTSTORM -> "沙尘暴";
+            case FREEZING_RAIN -> "冻雨";
+            case ICE_PELLETS -> "冰粒";
             case LIGHT_RAIN -> "小雨";
             case RAIN -> "雨";
             case HEAVY_RAIN -> "暴雨";
             case THUNDERSTORM -> "雷暴";
+            case THUNDERSTORM_RAIN -> "雷阵雨";
+            case THUNDERSTORM_HAIL -> "雷阵雨伴有冰雹";
             case SLEET -> "雨夹雪";
             case HAIL -> "冰雹";
             case LIGHT_SNOW -> "小雪";

@@ -40,7 +40,7 @@ public final class HmcForecastChecks {
         require(WeatherCondition.fromHmc("Дождь, местами снег") == WeatherCondition.SLEET
                         && WeatherCondition.fromHmc("Снег с дождём") == WeatherCondition.SLEET,
                 "mixed weather takes priority over individual precipitation in either order");
-        require(WeatherCondition.fromHmc("Снег с дождём, местами грозы") == WeatherCondition.THUNDERSTORM,
+        require(WeatherCondition.fromHmc("Снег с дождём, местами грозы") == WeatherCondition.THUNDERSTORM_RAIN,
                 "thunderstorm takes priority over precipitation");
         require(WeatherCondition.fromHmc("Малооблачно").icon(true).equals("bkn_n"),
                 "compound cloud description precedes general cloudiness, with a night icon");

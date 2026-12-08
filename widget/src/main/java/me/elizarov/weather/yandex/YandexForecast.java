@@ -13,10 +13,16 @@ import org.json.JSONObject;
 final class YandexForecast {
     private static Reading reading(JSONObject point, long time) throws Exception {
         int temperature = point.getInt("temperature");
-        WeatherCondition condition = WeatherCondition.fromYandex(point.getString("condition"));
+        String phenomenon = point.optString("phenomCondition", "");
+        WeatherCondition condition = WeatherCondition.fromYandex(point.getString("condition"), phenomenon);
         String icon = point.getString("icon");
         if (temperature < -100 || temperature > 70 || !icon.matches("[A-Za-z0-9_+\\-]+"))
             throw new IllegalArgumentException("Invalid forecast values");
+        if (WeatherCondition.fromYandexPhenomenon(phenomenon) != WeatherCondition.UNKNOWN) {
+            String daytime = point.optString("daytime", "");
+            boolean night = daytime.equals("NIGHT") || (!daytime.equals("DAY") && icon.endsWith("_n"));
+            icon = condition.icon(night);
+        }
         return new Reading(temperature, condition, icon, time);
     }
 

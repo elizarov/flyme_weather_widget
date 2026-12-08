@@ -21,7 +21,33 @@ public final class WidgetSmoke extends Instrumentation {
         Bundle result = new Bundle();
         try {
             String message;
-            if ("true".equals(arguments.getString("sharing_live"))) {
+            if ("true".equals(arguments.getString("conditions"))) {
+                WeatherConditionChecks.run();
+                me.elizarov.weather.yandex.YandexForecastChecks.run(getTargetContext());
+                Object[][] samples = {
+                        {WeatherCondition.fromYandex("OVERCAST", "FOG"), "雾"},
+                        {WeatherCondition.fromYandex("CLEAR", "TORNADO"), "晴"},
+                        {WeatherCondition.fromYandex("THUNDERSTORM_WITH_HAIL"), "雷阵雨伴有冰雹"},
+                        {WeatherCondition.fromYandex("OVERCAST", "ICE_PELLETS"), "冰粒"},
+                        {WeatherCondition.fromYandex("OVERCAST", "DUSTSTORM"), "沙尘暴"},
+                        {WeatherCondition.fromWmo(48), "冻雾"},
+                        {WeatherCondition.fromWmo(66), "冻雨"},
+                        {WeatherCondition.fromHmc("Небольшой снег"), "小雪"},
+                        {WeatherCondition.fromHmc("Сильный снег"), "大雪"},
+                        {WeatherCondition.fromHmc("Небольшой дождь"), "小雨"}
+                };
+                for (Object[] sample : samples)
+                    if (!sample[1].equals(WeatherPublication.condition((WeatherCondition) sample[0])))
+                        throw new AssertionError("Provider-to-OEM condition mismatch: " + sample[0]);
+                for (WeatherCondition condition : WeatherCondition.values()) {
+                    if (condition == WeatherCondition.UNKNOWN || condition == WeatherCondition.PRECIPITATION) continue;
+                    if (WeatherPublication.condition(condition) == null
+                            || WeatherIcons.resource(getTargetContext(), condition.icon(false), false) == 0
+                            || WeatherIcons.resource(getTargetContext(), condition.icon(true), true) == 0)
+                        throw new AssertionError("Missing OEM condition or day/night artwork: " + condition);
+                }
+                message = "PASS: provider conversions, Yandex now/forecast phenomena, exact OEM condition mapping and day/night artwork; zero HTTP, no shared Settings writes";
+            } else if ("true".equals(arguments.getString("sharing_live"))) {
                 message = WeatherSharingChecks.live(this);
             } else if ("true".equals(arguments.getString("sharing"))) {
                 message = WeatherSharingChecks.run(this);

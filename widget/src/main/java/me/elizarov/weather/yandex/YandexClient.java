@@ -22,7 +22,7 @@ final class YandexClient {
     }
 
     static String query(LocationPolicy.Coordinates point) {
-        String fields = "temperature(unit: CELSIUS) feelsLike(unit: CELSIUS) condition icon(format: CODE)";
+        String fields = "temperature(unit: CELSIUS) feelsLike(unit: CELSIUS) condition phenomCondition daytime icon(format: CODE)";
         return String.format(java.util.Locale.ROOT,
                 "{serverTime weatherByPoint(request:{lat:%.5f,lon:%.5f},language:RU){now{%s} forecast{days(limit:2){hours{time %s}}}}}",
                 point.latitude, point.longitude, fields, fields);
