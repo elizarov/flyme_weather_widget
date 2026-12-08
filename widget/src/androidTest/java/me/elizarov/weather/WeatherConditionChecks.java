@@ -74,7 +74,9 @@ public final class WeatherConditionChecks {
                 {"Переохлаждённый туман", WeatherCondition.FREEZING_FOG}, {"Туман", WeatherCondition.FOG},
                 {"Дымка", WeatherCondition.FOG}, {"Дым", WeatherCondition.HAZE},
                 {"Пыльная буря", WeatherCondition.DUSTSTORM}, {"Пыль", WeatherCondition.DUST},
-                {"Облачно, осадки", WeatherCondition.PRECIPITATION}, {"Облачно, снег", WeatherCondition.SNOW},
+                {"Облачно, осадки", WeatherCondition.RAIN}, {"Осадки", WeatherCondition.RAIN},
+                {"Осадки, снег", WeatherCondition.SNOW}, {"Гроза, осадки", WeatherCondition.THUNDERSTORM},
+                {"Облачно, снег", WeatherCondition.SNOW},
                 {"Переменная облачность", WeatherCondition.CLOUDY}, {"Малооблачно", WeatherCondition.PARTLY_CLOUDY},
                 {"Ясно, без снега", WeatherCondition.CLEAR}, {"Облачно, без осадков", WeatherCondition.OVERCAST},
                 {"", WeatherCondition.UNKNOWN}, {null, WeatherCondition.UNKNOWN}

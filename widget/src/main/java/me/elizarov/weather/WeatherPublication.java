@@ -97,7 +97,7 @@ final class WeatherPublication {
             case LIGHT_SNOW -> "小雪";
             case SNOW -> "雪";
             case SNOWFALL -> "大雪";
-            case PRECIPITATION, UNKNOWN -> null;
+            case UNKNOWN -> null;
         };
     }
 }

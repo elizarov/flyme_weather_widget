@@ -34,13 +34,14 @@ public final class WidgetSmoke extends Instrumentation {
                         {WeatherCondition.fromWmo(66), "冻雨"},
                         {WeatherCondition.fromHmc("Небольшой снег"), "小雪"},
                         {WeatherCondition.fromHmc("Сильный снег"), "大雪"},
-                        {WeatherCondition.fromHmc("Небольшой дождь"), "小雨"}
+                        {WeatherCondition.fromHmc("Небольшой дождь"), "小雨"},
+                        {WeatherCondition.fromHmc("Облачно, осадки"), "雨"}
                 };
                 for (Object[] sample : samples)
                     if (!sample[1].equals(WeatherPublication.condition((WeatherCondition) sample[0])))
                         throw new AssertionError("Provider-to-OEM condition mismatch: " + sample[0]);
                 for (WeatherCondition condition : WeatherCondition.values()) {
-                    if (condition == WeatherCondition.UNKNOWN || condition == WeatherCondition.PRECIPITATION) continue;
+                    if (condition == WeatherCondition.UNKNOWN) continue;
                     if (WeatherPublication.condition(condition) == null
                             || WeatherIcons.resource(getTargetContext(), condition.icon(false), false) == 0
                             || WeatherIcons.resource(getTargetContext(), condition.icon(true), true) == 0)

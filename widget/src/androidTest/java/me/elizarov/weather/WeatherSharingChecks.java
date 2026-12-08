@@ -240,6 +240,15 @@ final class WeatherSharingChecks {
             require(sample.getString("condition").equals(hour >= 8 && hour < 20 ? "晴" : "雪"), "HMC normalized period condition");
             require(sample.getString("lowTemp").equals("-8") && sample.getString("highTemp").equals("-3"), "HMC daily extremes stay on one date");
         }
+        long now = date.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        seed(context, xml.toString(), now, WeatherConfig.DEFAULT_STATION);
+        conditions.put(date + "d", "Облачно, осадки");
+        WeatherSource.HMC.provider.cache(context).edit().putString("conditions", conditions.toString()).commit();
+        require(WeatherSource.HMC.provider.cards(context, WeatherConfig.read(context), now).first.condition
+                == WeatherCondition.RAIN, "HMC generic precipitation normalizes to rain");
+        JSONObject precipitation = new JSONObject(WeatherPublication.read(context, WeatherConfig.read(context), now).json(now));
+        require(precipitation.getString("condition").equals("雨") && precipitation.getInt("temperature") == -3,
+                "HMC generic precipitation publishes a complete rain JSON");
     }
 
     private static void yandex(Context context) throws Exception {
@@ -268,9 +277,11 @@ final class WeatherSharingChecks {
     private static void conditions() {
         for (WeatherCondition condition : WeatherCondition.values()) {
             String mapped = WeatherPublication.condition(condition);
-            require((condition == WeatherCondition.UNKNOWN || condition == WeatherCondition.PRECIPITATION)
+            require(condition == WeatherCondition.UNKNOWN
                     ? mapped == null : mapped != null && !mapped.isEmpty(), "complete normalized condition mapping");
         }
+        require("雨".equals(WeatherPublication.condition(WeatherCondition.fromHmc("Облачно, осадки"))),
+                "generic precipitation maps to OEM rain");
     }
 
     private static void missing(Context context, long now, String reason) throws Exception {
