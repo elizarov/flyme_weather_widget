@@ -172,30 +172,34 @@ Android. Ночная запись RSS относится к дате оконч
 `phenomCondition`. Прочерк означает, что отдельного преобразования из значений
 этого источника в данное условие нет.
 
-| Гидрометцентр | Open-Meteo | Яндекс Погода |
-| --- | --- | --- |
-| **`晴`** ← `ясно` | **`晴`** ← `0` | **`晴`** ← `CLEAR` |
-| **`少云`** ← `малооблачно` | **`少云`** ← `1` | **`少云`** ← `PARTLY_CLOUDY` |
-| **`多云`** ← `переменная` или `прояснен` | **`多云`** ← `2` | **`多云`** ← `CLOUDY` |
-| **`阴`** ← `облач` или `пасмурно` | **`阴`** ← `3` | **`阴`** ← `OVERCAST` |
-| **`雾`** ← `туман` или `дымк` | **`雾`** ← `45` | **`雾`** ← `FOG`, `MIST` |
-| **`冻雾`** ← переохлаждённый или ледяной туман | **`冻雾`** ← `48` | **`冻雾`** ← — |
-| **`霾`** ← `мгла`, `смог`, `дым` | **`霾`** ← — | **`霾`** ← `SMOKE` |
-| **`浮尘`** ← `пыль`, `пыл`, `пепел` | **`浮尘`** ← — | **`浮尘`** ← `DUST`, `DUST_SUSPENSION`, `VOLCANIC_ASH` |
-| **`沙尘暴`** ← пыльная, пылевая или песчаная буря | **`沙尘暴`** ← — | **`沙尘暴`** ← `DUSTSTORM` |
-| **`小雨`** ← небольшой, слабый или мелкий дождь; `морось` | **`小雨`** ← `51`, `53`, `55`, `61`, `80` | **`小雨`** ← `LIGHT_RAIN`, `DRIZZLE` |
-| **`雨`** ← `дожд` | **`雨`** ← `63`, `81` | **`雨`** ← `RAIN`, `MODERATE_RAIN` |
-| **`暴雨`** ← сильный, интенсивный или обильный дождь; `ливен`, `ливн` | **`暴雨`** ← `65`, `82` | **`暴雨`** ← `HEAVY_RAIN`, `SHOWERS`, `CONTINUOUS_HEAVY_RAIN` |
-| **`冻雨`** ← ледяной или переохлаждённый дождь | **`冻雨`** ← `56`, `57`, `66`, `67` | **`冻雨`** ← `FREEZING_RAIN` |
-| **`雷暴`** ← `гроз` | **`雷暴`** ← `95` | **`雷暴`** ← `THUNDERSTORM`, `THUNDERSTORM_WITH_DUSTSTORM` |
-| **`雷阵雨`** ← одновременно `гроз` и `дожд` | **`雷阵雨`** ← — | **`雷阵雨`** ← `THUNDERSTORM_WITH_RAIN` |
-| **`雷阵雨伴有冰雹`** ← одновременно `гроз` и `град` | **`雷阵雨伴有冰雹`** ← `96`, `99` | **`雷阵雨伴有冰雹`** ← `THUNDERSTORM_WITH_HAIL` |
-| **`雨夹雪`** ← одновременно `снег` и `дожд` | **`雨夹雪`** ← — | **`雨夹雪`** ← `SLEET` |
-| **`冰雹`** ← `град` | **`冰雹`** ← — | **`冰雹`** ← `HAIL` |
-| **`冰粒`** ← ледяная крупа или ледяные зёрна | **`冰粒`** ← — | **`冰粒`** ← `ICE_PELLETS` |
-| **`小雪`** ← небольшой, слабый или мелкий снег | **`小雪`** ← `71`, `77`, `85` | **`小雪`** ← `LIGHT_SNOW` |
-| **`雪`** ← `снег`, `снежн`, `метел` | **`雪`** ← `73` | **`雪`** ← `SNOW`, `BLOWING_SNOW`, `DRIFTING_SNOW` |
-| **`大雪`** ← сильный, интенсивный или обильный снег | **`大雪`** ← `75`, `86` | **`大雪`** ← `SNOWFALL` |
+Первый столбец показывает оригинальный значок приборного экрана на тёмной
+подложке. Нажатие на значок открывает исходный PNG без изменений.
+[Полный каталог: 44 условия и 37 рисунков](docs/dash-weather/README.md).
+
+| Приборный экран | Гидрометцентр | Open-Meteo | Яндекс Погода |
+| --- | --- | --- | --- |
+| [<img src="docs/dash-weather/ic_weather_clear.svg" width="64" height="64" alt="晴">](docs/dash-weather/ic_weather_clear.png) | **`晴`** ← `ясно` | **`晴`** ← `0` | **`晴`** ← `CLEAR` |
+| [<img src="docs/dash-weather/ic_weather_partlycloudy.svg" width="64" height="64" alt="少云">](docs/dash-weather/ic_weather_partlycloudy.png) | **`少云`** ← `малооблачно` | **`少云`** ← `1` | **`少云`** ← `PARTLY_CLOUDY` |
+| [<img src="docs/dash-weather/ic_weather_cloudy.svg" width="64" height="64" alt="多云">](docs/dash-weather/ic_weather_cloudy.png) | **`多云`** ← `переменная` или `прояснен` | **`多云`** ← `2` | **`多云`** ← `CLOUDY` |
+| [<img src="docs/dash-weather/ic_weather_Yin.svg" width="64" height="64" alt="阴">](docs/dash-weather/ic_weather_Yin.png) | **`阴`** ← `облач` или `пасмурно` | **`阴`** ← `3` | **`阴`** ← `OVERCAST` |
+| [<img src="docs/dash-weather/ic_weather_fog.svg" width="64" height="64" alt="雾">](docs/dash-weather/ic_weather_fog.png) | **`雾`** ← `туман` или `дымк` | **`雾`** ← `45` | **`雾`** ← `FOG`, `MIST` |
+| [<img src="docs/dash-weather/ic_weather_frostfog.svg" width="64" height="64" alt="冻雾">](docs/dash-weather/ic_weather_frostfog.png) | **`冻雾`** ← переохлаждённый или ледяной туман | **`冻雾`** ← `48` | **`冻雾`** ← — |
+| [<img src="docs/dash-weather/ic_weather_haze.svg" width="64" height="64" alt="霾">](docs/dash-weather/ic_weather_haze.png) | **`霾`** ← `мгла`, `смог`, `дым` | **`霾`** ← — | **`霾`** ← `SMOKE` |
+| [<img src="docs/dash-weather/ic_weather_floatingdust1.svg" width="64" height="64" alt="浮尘">](docs/dash-weather/ic_weather_floatingdust1.png) | **`浮尘`** ← `пыль`, `пыл`, `пепел` | **`浮尘`** ← — | **`浮尘`** ← `DUST`, `DUST_SUSPENSION`, `VOLCANIC_ASH` |
+| [<img src="docs/dash-weather/ic_weather_sandstorm.svg" width="64" height="64" alt="沙尘暴">](docs/dash-weather/ic_weather_sandstorm.png) | **`沙尘暴`** ← пыльная, пылевая или песчаная буря | **`沙尘暴`** ← — | **`沙尘暴`** ← `DUSTSTORM` |
+| [<img src="docs/dash-weather/ic_weather_spit.svg" width="64" height="64" alt="小雨">](docs/dash-weather/ic_weather_spit.png) | **`小雨`** ← небольшой, слабый или мелкий дождь; `морось` | **`小雨`** ← `51`, `53`, `55`, `61`, `80` | **`小雨`** ← `LIGHT_RAIN`, `DRIZZLE` |
+| [<img src="docs/dash-weather/ic_weather_moderaterain.svg" width="64" height="64" alt="雨">](docs/dash-weather/ic_weather_moderaterain.png) | **`雨`** ← `дожд` | **`雨`** ← `63`, `81` | **`雨`** ← `RAIN`, `MODERATE_RAIN` |
+| [<img src="docs/dash-weather/ic_weather_rainstorm.svg" width="64" height="64" alt="暴雨">](docs/dash-weather/ic_weather_rainstorm.png) | **`暴雨`** ← сильный, интенсивный или обильный дождь; `ливен`, `ливн` | **`暴雨`** ← `65`, `82` | **`暴雨`** ← `HEAVY_RAIN`, `SHOWERS`, `CONTINUOUS_HEAVY_RAIN` |
+| [<img src="docs/dash-weather/ic_weather_freezingrain.svg" width="64" height="64" alt="冻雨">](docs/dash-weather/ic_weather_freezingrain.png) | **`冻雨`** ← ледяной или переохлаждённый дождь | **`冻雨`** ← `56`, `57`, `66`, `67` | **`冻雨`** ← `FREEZING_RAIN` |
+| [<img src="docs/dash-weather/ic_weather_thunder.svg" width="64" height="64" alt="雷暴">](docs/dash-weather/ic_weather_thunder.png) | **`雷暴`** ← `гроз` | **`雷暴`** ← `95` | **`雷暴`** ← `THUNDERSTORM`, `THUNDERSTORM_WITH_DUSTSTORM` |
+| [<img src="docs/dash-weather/ic_weather_thundershower.svg" width="64" height="64" alt="雷阵雨">](docs/dash-weather/ic_weather_thundershower.png) | **`雷阵雨`** ← одновременно `гроз` и `дожд` | **`雷阵雨`** ← — | **`雷阵雨`** ← `THUNDERSTORM_WITH_RAIN` |
+| [<img src="docs/dash-weather/ic_weather_thunderstormhail.svg" width="64" height="64" alt="雷阵雨伴有冰雹">](docs/dash-weather/ic_weather_thunderstormhail.png) | **`雷阵雨伴有冰雹`** ← одновременно `гроз` и `град` | **`雷阵雨伴有冰雹`** ← `96`, `99` | **`雷阵雨伴有冰雹`** ← `THUNDERSTORM_WITH_HAIL` |
+| [<img src="docs/dash-weather/ic_weather_sleet.svg" width="64" height="64" alt="雨夹雪">](docs/dash-weather/ic_weather_sleet.png) | **`雨夹雪`** ← одновременно `снег` и `дожд` | **`雨夹雪`** ← — | **`雨夹雪`** ← `SLEET` |
+| [<img src="docs/dash-weather/ic_weather_hailstone.svg" width="64" height="64" alt="冰雹">](docs/dash-weather/ic_weather_hailstone.png) | **`冰雹`** ← `град` | **`冰雹`** ← — | **`冰雹`** ← `HAIL` |
+| [<img src="docs/dash-weather/ic_weather_icegrain.svg" width="64" height="64" alt="冰粒">](docs/dash-weather/ic_weather_icegrain.png) | **`冰粒`** ← ледяная крупа или ледяные зёрна | **`冰粒`** ← — | **`冰粒`** ← `ICE_PELLETS` |
+| [<img src="docs/dash-weather/ic_weather_lightsnow.svg" width="64" height="64" alt="小雪">](docs/dash-weather/ic_weather_lightsnow.png) | **`小雪`** ← небольшой, слабый или мелкий снег | **`小雪`** ← `71`, `77`, `85` | **`小雪`** ← `LIGHT_SNOW` |
+| [<img src="docs/dash-weather/ic_weather_lightsnow.svg" width="64" height="64" alt="雪">](docs/dash-weather/ic_weather_lightsnow.png) | **`雪`** ← `снег`, `снежн`, `метел` | **`雪`** ← `73` | **`雪`** ← `SNOW`, `BLOWING_SNOW`, `DRIFTING_SNOW` |
+| [<img src="docs/dash-weather/ic_weather_heavysnow.svg" width="64" height="64" alt="大雪">](docs/dash-weather/ic_weather_heavysnow.png) | **`大雪`** ← сильный, интенсивный или обильный снег | **`大雪`** ← `75`, `86` | **`大雪`** ← `SNOWFALL` |
 
 Гидрометцентр: перед поиском текст приводится к нижнему регистру, `ё` заменяется
 на `е`; фразы «без осадков», «без снега», «без дождя» удаляются перед распознаванием.
