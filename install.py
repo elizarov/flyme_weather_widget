@@ -18,6 +18,7 @@ PROJECT = Path(__file__).resolve().parent
 WIDGET = "me.elizarov.weather"
 OVERLAY = WIDGET + ".overlay"
 LAUNCHER = "com.flyme.auto.launcher"
+STOCK_WEATHER = "com.flyme.auto.weather"
 SYSTEM_APK = "/system/priv-app/WeatherWidget/WeatherWidget.apk"
 SYSTEM_OVERLAY = "/system/app/WeatherWidgetOverlay/WeatherWidgetOverlay.apk"
 SYSTEM_PERMISSIONS = "/system/etc/permissions/privapp-permissions-weather.xml"
@@ -129,6 +130,14 @@ def granted(dump, permission, user):
     return result
 
 
+def enabled_state(dump, user):
+    section = re.search(r"(?m)^\s*User " + re.escape(str(user)) + r":([^\n]*)", package_flags(dump))
+    state = re.search(r"\benabled=([0-4])\b", section[1]) if section else None
+    if not state:
+        raise RuntimeError(f"Package Manager не сообщил состояние AutoWeather в профиле {user}")
+    return int(state[1])
+
+
 class Device:
     def __init__(self, adb, serial):
         self.adb, self.serial = str(adb), serial
@@ -190,6 +199,28 @@ class Device:
             if len(paths) == 1:
                 return paths[0]
         raise RuntimeError(f"Ожидался один APK пакета {package} в профиле {user}: {result}")
+
+    def disable_stock_weather(self, user):
+        if self.user() != user:
+            raise RuntimeError("Активный профиль сменился; штатный AutoWeather не отключён. Повторите установку.")
+        installed = self.shell("pm", "list", "packages", "--user", user, STOCK_WEATHER)
+        if f"package:{STOCK_WEATHER}" not in installed.splitlines():
+            log(f"  {STOCK_WEATHER}: не установлен в профиле {user}; отключение не требуется.")
+            return
+        previous = enabled_state(self.shell("dumpsys", "package", STOCK_WEATHER), user)
+        if previous in (2, 3):
+            log(f"  {STOCK_WEATHER}: уже отключён в профиле {user} (enabled={previous}); состояние сохранено.")
+            return
+        # disabled-until-used (4) can be awakened by an explicit client; use disabled-user (3).
+        restore = "default-state" if previous == 0 else "enable" if previous == 1 else "disable-until-used"
+        log(f"  Исходное состояние {STOCK_WEATHER}: enabled={previous}, профиль {user}.")
+        log(f"  Восстановление исходного состояния: pm {restore} --user {user} {STOCK_WEATHER}")
+        if self.user() != user:
+            raise RuntimeError("Активный профиль сменился; штатный AutoWeather не отключён. Повторите установку.")
+        log("  " + self.shell("pm", "disable-user", "--user", user, STOCK_WEATHER))
+        if enabled_state(self.shell("dumpsys", "package", STOCK_WEATHER), user) != 3:
+            raise RuntimeError(f"Package Manager не подтвердил disabled-user для {STOCK_WEATHER} в профиле {user}")
+        log(f"  {STOCK_WEATHER}: отключён через disable-user только в профиле {user}; APK и данные сохранены.")
 
     def launcher_pids(self):
         pids = self.root("pidof " + LAUNCHER + " || true")
@@ -422,6 +453,8 @@ def install(device, sdk, args):
         device.shell("am", "broadcast", "--user", user, "-a", "me.elizarov.weather.UPDATE_MINUTE",
                      "-n", WIDGET + "/.WeatherWidgetProvider")
         device.restart_launcher(user)
+        device.stage(f"Отключение штатного AutoWeather в профиле {user}")
+        device.disable_stock_weather(user)
     log(f"\nГотово. WeatherWidget установлен как priv-app; overlay и разрешения проверены. ADB: {device.serial}")
 
 

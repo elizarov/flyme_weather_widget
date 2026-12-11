@@ -25,10 +25,12 @@ def dump(privileged=True, permission=True, version=10):
 
 
 class FakeDevice:
-    def __init__(self, *, present=True, privileged=True, permission=True, version=10):
+    def __init__(self, *, present=True, privileged=True, permission=True, version=10,
+                 stock_installed=True, stock_enabled=0):
         self.serial = "test:5555"
         self.present, self.privileged, self.permission = present, privileged, permission
         self.version = version
+        self.stock_installed, self.stock_enabled = stock_installed, stock_enabled
         self.events = []
         self.hashes = {target: installer.digest(path) for path, target in installer.FILES.values()}
 
@@ -62,9 +64,18 @@ class FakeDevice:
     def shell(self, *args, **kwargs):
         self.events.append(tuple(args))
         if args[:3] == ("pm", "list", "packages"):
+            if args[-1] == installer.STOCK_WEATHER:
+                return f"package:{installer.STOCK_WEATHER}" if self.stock_installed else ""
             return f"package:{installer.WIDGET}\npackage:{installer.OVERLAY}" if self.present else ""
         if args[:2] == ("dumpsys", "package"):
+            if args[-1] == installer.STOCK_WEATHER:
+                return ("User 0: installed=true enabled=1\n"
+                        f"User 10: installed=true enabled={self.stock_enabled}\n"
+                        "User 12: installed=true enabled=1\n")
             return dump(self.privileged, self.permission, self.version)
+        if args[:2] == ("pm", "disable-user"):
+            self.stock_enabled = 3
+            return f"Package {args[-1]} new state: disabled-user"
         if args[0] == "mktemp":
             return "/data/local/tmp/weather-install.TEST1234"
         if args[0] == "sha256sum":
@@ -88,6 +99,9 @@ class FakeDevice:
 
     def restart_launcher(self, user):
         self.events.append(("restart-launcher", user))
+
+    def disable_stock_weather(self, user):
+        installer.Device.disable_stock_weather(self, user)
 
 
 class InstallerTests(unittest.TestCase):
@@ -154,6 +168,56 @@ class InstallerTests(unittest.TestCase):
             self.assertIn("android.intent.category.HOME", shell.call_args.args)
             self.assertIn(installer.LAUNCHER, shell.call_args.args)
 
+    def test_stock_weather_disable_targets_only_active_profile_and_is_idempotent(self):
+        device = FakeDevice()
+        with patch.object(installer, "log") as output:
+            device.disable_stock_weather("10")
+            device.disable_stock_weather("10")
+        commands = [event for event in device.events if event[:2] == ("pm", "disable-user")]
+        self.assertEqual(commands, [("pm", "disable-user", "--user", "10", installer.STOCK_WEATHER)])
+        self.assertEqual(device.stock_enabled, 3)
+        self.assertTrue(any("pm default-state --user 10" in call.args[0] for call in output.call_args_list))
+
+    def test_stock_weather_absent_or_disabled_needs_no_change(self):
+        for options in ({"stock_installed": False}, {"stock_enabled": 2}, {"stock_enabled": 3}):
+            with self.subTest(options=options), patch.object(installer, "log"):
+                device = FakeDevice(**options)
+                device.disable_stock_weather("10")
+                self.assertFalse(any(event[:2] == ("pm", "disable-user") for event in device.events))
+
+    def test_disabled_until_used_is_replaced_by_disabled_user_with_restore_command(self):
+        device = FakeDevice(stock_enabled=4)
+        with patch.object(installer, "log") as output:
+            device.disable_stock_weather("10")
+        self.assertEqual(device.stock_enabled, 3)
+        self.assertTrue(any("pm disable-until-used --user 10" in call.args[0] for call in output.call_args_list))
+
+    def test_profile_switch_prevents_stock_weather_disable(self):
+        device = FakeDevice()
+        with patch.object(device, "user", side_effect=["10", "12"]), patch.object(installer, "log"):
+            with self.assertRaisesRegex(RuntimeError, "профиль сменился"):
+                device.disable_stock_weather("10")
+        self.assertEqual(device.stock_enabled, 0)
+        self.assertFalse(any(event[:2] == ("pm", "disable-user") for event in device.events))
+
+    def test_stock_weather_disable_requires_confirmed_package_state(self):
+        device = FakeDevice()
+        original = device.shell
+        def shell(*args):
+            if args[:2] == ("pm", "disable-user"):
+                return "Success"  # Package Manager did not actually change the user setting.
+            return original(*args)
+        with patch.object(device, "shell", side_effect=shell), patch.object(installer, "log"):
+            with self.assertRaisesRegex(RuntimeError, "не подтвердил disabled-user"):
+                device.disable_stock_weather("10")
+
+    def test_enabled_state_ignores_other_profiles_and_hidden_package(self):
+        text = ("User 0: installed=true enabled=1\nUser 12: installed=true enabled=0\n"
+                "Hidden system packages:\nUser 12: installed=true enabled=3\n")
+        self.assertEqual(installer.enabled_state(text, "12"), 0)
+        with self.assertRaisesRegex(RuntimeError, "не сообщил состояние"):
+            installer.enabled_state(text, "10")
+
     def fixture(self, stack):
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         (root / "tools").mkdir()
@@ -189,6 +253,22 @@ class InstallerTests(unittest.TestCase):
             self.assertIn(("pm", "grant", "--user", "10", installer.WIDGET, "android.permission.ACCESS_BACKGROUND_LOCATION"), device.events)
             self.assertIn(("cmd", "overlay", "enable", "--user", "10", installer.OVERLAY), device.events)
             self.assertIn(("restart-launcher", "10"), device.events)
+            disable = ("pm", "disable-user", "--user", "10", installer.STOCK_WEATHER)
+            self.assertGreater(device.events.index(disable), device.events.index(("restart-launcher", "10")))
+            for event in device.events:
+                if event[:2] == ("pm", "install-existing") or event[0] == "install":
+                    self.assertIn("--user", event)
+                    self.assertEqual(event[event.index("--user") + 1], "10")
+
+    def test_launcher_failure_leaves_stock_weather_enabled(self):
+        with ExitStack() as stack:
+            self.fixture(stack)
+            device = FakeDevice()
+            stack.enter_context(patch.object(device, "restart_launcher", side_effect=RuntimeError("HOME failed")))
+            with self.assertRaisesRegex(RuntimeError, "HOME failed"):
+                installer.install(device, Path("sdk"), SimpleNamespace(boot_timeout=10))
+            self.assertEqual(device.stock_enabled, 0)
+            self.assertFalse(any(event[:2] == ("pm", "disable-user") for event in device.events))
 
     def test_user_apk_is_rejected_without_writes_or_migration(self):
         with ExitStack() as stack:
